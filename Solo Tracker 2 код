@@ -646,4 +646,72 @@
           <div class="stat-top"><span>${label}</span><span><b>${r}</b> • ${val}</span></div>
           <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
         `;
-        stats
+        statsEl.appendChild(item);
+      });
+
+      // Achievements
+      const achEl = document.getElementById("ach-list");
+      achEl.innerHTML = "";
+      document.getElementById("ach-count").textContent = `${state.unlocked.length} / ${ACHIEVEMENTS.length}`;
+      ACHIEVEMENTS.forEach(a => {
+        const open = state.unlocked.includes(a.id);
+        const div = document.createElement("div");
+        div.className = `ach-item ${open ? "" : "locked"}`;
+        div.innerHTML = `
+          <div style="font-size:20px">${open ? a.emoji : "🔒"}</div>
+          <div>
+            <div class="ach-name">${a.name}</div>
+            <div class="ach-desc">${a.desc}</div>
+          </div>
+        `;
+        achEl.appendChild(div);
+      });
+    }
+
+    function escapeHtml(s) {
+      return String(s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // Tabs
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const tab = btn.dataset.tab;
+        ["quests", "stats", "add", "ach"].forEach(t => {
+          document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tab);
+        });
+      });
+    });
+
+    // Add task
+    document.getElementById("btn-add-task").addEventListener("click", () => {
+      const titleEl = document.getElementById("new-title");
+      const title = titleEl.value.trim();
+      const category = document.getElementById("new-category").value;
+      const difficulty = document.getElementById("new-difficulty").value;
+      if (!title) {
+        showToast("Введите название квеста");
+        return;
+      }
+      state.tasks.unshift({ title, category, difficulty, done: false });
+      saveState();
+      render();
+      titleEl.value = "";
+      showToast("Квест добавлен");
+
+      if (tg && typeof tg.sendData === "function") {
+        try {
+          tg.sendData(JSON.stringify({ action: "add_task", title, category, difficulty }));
+        } catch {}
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>
